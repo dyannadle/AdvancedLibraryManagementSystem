@@ -86,7 +86,7 @@ public class UserDAO {
      *                      "STUDENT");
      *                      userDAO.addUser(newUser); // Inserts into database
      */
-    public void addUser(User user) throws SQLException {
+    public void addUser(Connection conn, User user) throws SQLException {
 
         // =================================================================================
         // STEP 1: Define the SQL INSERT statement
@@ -101,9 +101,6 @@ public class UserDAO {
         // TRY-WITH-RESOURCES: Automatically closes connection and statement when done
         // This prevents resource leaks even if an exception occurs
         try (
-                // Get connection from our singleton DBConnection class
-                Connection conn = DBConnection.getInstance().getConnection();
-
                 // PreparedStatement is safer than Statement - it prevents SQL injection
                 PreparedStatement stmt = conn.prepareStatement(sql)) {
 
@@ -171,7 +168,7 @@ public class UserDAO {
      *                      // User doesn't exist - show error
      *                      }
      */
-    public User getUserByUsername(String username) throws SQLException {
+    public User getUserByUsername(Connection conn, String username) throws SQLException {
 
         // =================================================================================
         // STEP 1: Define the SQL SELECT statement
@@ -185,7 +182,6 @@ public class UserDAO {
         // STEP 2: Get connection and prepare statement
         // =================================================================================
         try (
-                Connection conn = DBConnection.getInstance().getConnection();
                 PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             // =============================================================================

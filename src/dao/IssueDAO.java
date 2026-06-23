@@ -41,13 +41,12 @@ public class IssueDAO {
      * @param bookId - ID of the book being borrowed
      * @throws SQLException - If database insert fails
      */
-    public void issueBook(int userId, int bookId) throws SQLException {
+    public void issueBook(Connection conn, int userId, int bookId) throws SQLException {
         // We use 'ISSUED' as the initial status.
         // The issue_date column is usually set by CURRENT_TIMESTAMP by the DB itself.
         String sql = "INSERT INTO issue_records (user_id, book_id, status) VALUES (?, ?, 'ISSUED')";
 
-        try (Connection conn = DBConnection.getInstance().getConnection();
-                PreparedStatement stmt = conn.prepareStatement(sql)) {
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             // Fill in the IDs
             stmt.setInt(1, userId);
@@ -69,13 +68,12 @@ public class IssueDAO {
      * 
      * @param issueId - The ID of the transaction record to close
      */
-    public void returnBook(int issueId) throws SQLException {
+    public void returnBook(Connection conn, int issueId) throws SQLException {
         // We update status to 'RETURNED'
         // AND set return_date to the exact moment the command runs in SQL.
         String sql = "UPDATE issue_records SET status = 'RETURNED', return_date = CURRENT_TIMESTAMP WHERE issue_id = ?";
 
-        try (Connection conn = DBConnection.getInstance().getConnection();
-                PreparedStatement stmt = conn.prepareStatement(sql)) {
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             stmt.setInt(1, issueId);
             stmt.executeUpdate();
@@ -90,13 +88,12 @@ public class IssueDAO {
      * @param userId - The ID of the user to check
      * @return List<IssueRecord> - A list of books NOT YET returned
      */
-    public List<IssueRecord> getActiveIssues(int userId) throws SQLException {
+    public List<IssueRecord> getActiveIssues(Connection conn, int userId) throws SQLException {
         List<IssueRecord> list = new ArrayList<>();
         // Critical part: status = 'ISSUED' filters out books already returned
         String sql = "SELECT * FROM issue_records WHERE user_id = ? AND status = 'ISSUED'";
 
-        try (Connection conn = DBConnection.getInstance().getConnection();
-                PreparedStatement stmt = conn.prepareStatement(sql)) {
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             stmt.setInt(1, userId);
 
@@ -125,11 +122,10 @@ public class IssueDAO {
      * @param issueId - Primary key to look up
      * @return IssueRecord or null
      */
-    public IssueRecord getIssueById(int issueId) throws SQLException {
+    public IssueRecord getIssueById(Connection conn, int issueId) throws SQLException {
         String sql = "SELECT * FROM issue_records WHERE issue_id = ?";
 
-        try (Connection conn = DBConnection.getInstance().getConnection();
-                PreparedStatement stmt = conn.prepareStatement(sql)) {
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             stmt.setInt(1, issueId);
 
@@ -147,5 +143,26 @@ public class IssueDAO {
             }
         }
         return null;
+    }
+
+    public List<IssueRecord> getAllIssues(Connection conn) throws SQLException {
+        List<IssueRecord> list = new ArrayList<>();
+        String sql = "SELECT * FROM issue_records";
+
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    list.add(new IssueRecord(
+                            rs.getInt("issue_id"),
+                            rs.getInt("user_id"),
+                            rs.getInt("book_id"),
+                            rs.getTimestamp("issue_date"),
+                            rs.getTimestamp("due_date"),
+                            rs.getTimestamp("return_date"),
+                            rs.getString("status")));
+                }
+            }
+        }
+        return list;
     }
 }

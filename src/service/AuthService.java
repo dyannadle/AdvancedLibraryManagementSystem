@@ -3,7 +3,9 @@ package service;
 import dao.UserDAO;
 import model.User;
 import util.PasswordUtil;
+import java.sql.Connection;
 import java.sql.SQLException;
+import util.DBConnection;
 
 /**
  * =========================================================================================
@@ -47,10 +49,10 @@ public class AuthService {
      * @return User - The created user object, or null if registration failed
      */
     public User register(String username, String password, String role) {
-        try {
+        try (Connection conn = DBConnection.getConnection()) {
             // STEP 1: Rule - Duplicate names not allowed
             // We ask the DAO "Does this name exist?"
-            User existingUser = userDAO.getUserByUsername(username);
+            User existingUser = userDAO.getUserByUsername(conn, username);
 
             // If found (not null), registration cannot proceed
             if (existingUser != null) {
@@ -69,7 +71,7 @@ public class AuthService {
             User newUser = new User(username, hashedPassword, role);
 
             // STEP 4: Hand it to the DAO to save permanently
-            userDAO.addUser(newUser);
+            userDAO.addUser(conn, newUser);
 
             System.out.println("User registered successfully!");
             return newUser;
@@ -91,9 +93,9 @@ public class AuthService {
      * @return User - The logged in User object if successful
      */
     public User login(String username, String password) {
-        try {
+        try (Connection conn = DBConnection.getConnection()) {
             // STEP 1: Find the user in the database
-            User user = userDAO.getUserByUsername(username);
+            User user = userDAO.getUserByUsername(conn, username);
 
             // If user is null, the name doesn't exist in our records
             if (user == null) {

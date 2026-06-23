@@ -45,13 +45,12 @@ public class BookDAO {
      * @param book - The Book object to save
      * @throws SQLException - If the query fails or ISBN already exists
      */
-    public void addBook(Book book) throws SQLException {
+    public void addBook(Connection conn, Book book) throws SQLException {
         // SQL query with placeholders (?) for security
         String sql = "INSERT INTO books (isbn, title, author, publisher, total_copies, available_copies) VALUES (?, ?, ?, ?, ?, ?)";
 
-        // Try-with-resources: Automatically closes the connection and statement
-        try (Connection conn = DBConnection.getInstance().getConnection();
-                PreparedStatement stmt = conn.prepareStatement(sql)) {
+        // Try-with-resources: Automatically closes the statement
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             // Mapping the Book object fields to the SQL placeholders (?)
             // 1st ? -> ISBN
@@ -83,16 +82,13 @@ public class BookDAO {
      * @return List<Book> - A list of Book objects
      * @throws SQLException - If database access fails
      */
-    public List<Book> getAllBooks() throws SQLException {
+    public List<Book> getAllBooks(Connection conn) throws SQLException {
         // Create an empty list to store the results
         List<Book> books = new ArrayList<>();
         // Simple select query to get everything
         String sql = "SELECT * FROM books";
 
-        try (Connection conn = DBConnection.getInstance().getConnection();
-                // Since there are no parameters (?), we could use a simple Statement
-                // But PreparedStatement is generally preferred for consistency
-                Statement stmt = conn.createStatement();
+        try (Statement stmt = conn.createStatement();
                 // ResultSet is the "table" returned by the query
                 ResultSet rs = stmt.executeQuery(sql)) {
 
@@ -122,10 +118,9 @@ public class BookDAO {
      * @param bookId - The ID of the book we want
      * @return Book - The found Book object, or null if not found
      */
-    public Book getBookById(int bookId) throws SQLException {
+    public Book getBookById(Connection conn, int bookId) throws SQLException {
         String sql = "SELECT * FROM books WHERE book_id = ?";
-        try (Connection conn = DBConnection.getInstance().getConnection();
-                PreparedStatement stmt = conn.prepareStatement(sql)) {
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             // Set the ID to search for
             stmt.setInt(1, bookId);
@@ -161,20 +156,21 @@ public class BookDAO {
      * @param bookId   - The ID of the book to update
      * @param newCount - The new number of copies available on the shelf
      */
-    public void updateAvailableCopies(int bookId, int newCount) throws SQLException {
-        // SQL Update statement
-        String sql = "UPDATE books SET available_copies = ? WHERE book_id = ?";
+    public void updateAvailableCopies(Connection conn, int bookId, int delta) throws SQLException {
+        // SQL Update statement using atomic relative change to prevent race conditions
+        String sql = "UPDATE books SET available_copies = available_copies + ? WHERE book_id = ? AND (available_copies + ?) >= 0";
 
-        try (Connection conn = DBConnection.getInstance().getConnection();
-                PreparedStatement stmt = conn.prepareStatement(sql)) {
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
 
-            // Set the new count (?)
-            stmt.setInt(1, newCount);
-            // Identify which book to update (?)
+            stmt.setInt(1, delta);
             stmt.setInt(2, bookId);
+            stmt.setInt(3, delta);
 
             // Execute the update
-            stmt.executeUpdate();
+            int rowsAffected = stmt.executeUpdate();
+            if (rowsAffected == 0 && delta < 0) {
+                throw new SQLException("Not enough copies available for book ID: " + bookId);
+            }
         }
     }
 
@@ -190,13 +186,12 @@ public class BookDAO {
      * @param keyword - The search term (e.g., "Java", "Harry")
      * @return List<Book> - Matching books
      */
-    public List<Book> searchBooks(String keyword) throws SQLException {
+    public List<Book> searchBooks(Connection conn, String keyword) throws SQLException {
         List<Book> books = new ArrayList<>();
         // % is a wildcard in SQL. %keyword% means "match anything containing this word"
         String query = "SELECT * FROM books WHERE title LIKE ? OR author LIKE ?";
 
-        try (Connection conn = DBConnection.getInstance().getConnection();
-                PreparedStatement stmt = conn.prepareStatement(query)) {
+        try (PreparedStatement stmt = conn.prepareStatement(query)) {
 
             // Prepare the search term with wildcards
             String searchTerm = "%" + keyword + "%";

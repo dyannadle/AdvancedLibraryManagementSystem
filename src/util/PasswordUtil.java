@@ -33,40 +33,47 @@ public class PasswordUtil {
      */
     public static String hashPassword(String password) {
         try {
-            // STEP 1: We use the "SHA-256" recipe.
-            // This is a very strong mathematical way to scramble data.
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            // Generate a random salt
+            byte[] salt = new byte[16];
+            java.security.SecureRandom.getInstanceStrong().nextBytes(salt);
 
-            // STEP 2: Scramble the bytes
-            // We feed the password string into the scrambler.
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            md.update(salt); // Add salt to the digest
             byte[] hashedBytes = md.digest(password.getBytes());
 
-            // STEP 3: Make it readable
-            // The result is messy binary "bytes". We use Base64 to turn it into
-            // a nice string that we can easily save in a database column.
-            return Base64.getEncoder().encodeToString(hashedBytes);
+            String encodedSalt = Base64.getEncoder().encodeToString(salt);
+            String encodedHash = Base64.getEncoder().encodeToString(hashedBytes);
 
-        } catch (NoSuchAlgorithmException e) {
-            // This only happens if your version of Java is broken/ancient.
+            // Store format: "salt:hash"
+            return encodedSalt + ":" + encodedHash;
+
+        } catch (Exception e) {
             throw new RuntimeException("Critical Error: Scrambling algorithm not found!", e);
         }
     }
 
-    /**
-     * =========================================================================================
-     * METHOD: checkPassword - Verify if typed password is correct
-     * =========================================================================================
-     * 
-     * @param plainPassword  - What the user just typed in the login screen.
-     * @param hashedPassword - The scrambled version we previously saved in the DB.
-     * @return boolean - true if they match!
-     */
     public static boolean checkPassword(String plainPassword, String hashedPassword) {
-        // Since we can't "un-scramble" the hash, we do the reverse:
-        // We scramble the NEWLY typed password...
-        String newHash = hashPassword(plainPassword);
-
-        // ...and see if the result looks EXACTLY like the old one!
-        return newHash.equals(hashedPassword);
+        try {
+            if (hashedPassword.contains(":")) {
+                // New salted format
+                String[] parts = hashedPassword.split(":");
+                byte[] salt = Base64.getDecoder().decode(parts[0]);
+                
+                MessageDigest md = MessageDigest.getInstance("SHA-256");
+                md.update(salt);
+                byte[] hashedBytes = md.digest(plainPassword.getBytes());
+                String newHash = Base64.getEncoder().encodeToString(hashedBytes);
+                
+                return newHash.equals(parts[1]);
+            } else {
+                // Legacy format (unsalted SHA-256)
+                MessageDigest md = MessageDigest.getInstance("SHA-256");
+                byte[] hashedBytes = md.digest(plainPassword.getBytes());
+                String legacyHash = Base64.getEncoder().encodeToString(hashedBytes);
+                return legacyHash.equals(hashedPassword);
+            }
+        } catch (Exception e) {
+            return false;
+        }
     }
 }

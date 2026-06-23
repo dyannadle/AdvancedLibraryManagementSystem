@@ -54,7 +54,7 @@ public class ConsoleView {
         // Logic check: Only show Admin options if the user is an ADMIN
         if ("ADMIN".equals(user.getRole())) {
             System.out.println("3. Add New Book");
-            System.out.println("4. View All Issues (Not implemented)");
+            System.out.println("4. View All Issues");
         } else {
             // Otherwise show Student options
             System.out.println("3. Issue a Book");

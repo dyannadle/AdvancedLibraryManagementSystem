@@ -101,13 +101,10 @@ public class Main {
     private static void handleRegister() {
         String username = input.readString("Enter Desired Username: ");
         String password = input.readString("Enter Password: ");
-        String role = input.readString("Enter Role (ADMIN/STUDENT): ").toUpperCase();
-
-        // Only allow these two roles for now
-        if (!role.equals("ADMIN") && !role.equals("STUDENT")) {
-            view.showError("Invalid role! Must be ADMIN or STUDENT.");
-            return;
-        }
+        
+        // Self-registration defaults to STUDENT. 
+        // Admins must be created securely (e.g., via database scripts).
+        String role = "STUDENT";
 
         authService.register(username, password, role);
     }
@@ -148,7 +145,8 @@ public class Main {
                 addBook();
                 break;
             case "4":
-                view.showMessage("Feature coming soon in the Web version!");
+                List<IssueRecord> allIssues = libraryService.getAllIssues();
+                view.printIssues(allIssues);
                 break;
             default:
                 view.showError("Invalid option for Admin.");
