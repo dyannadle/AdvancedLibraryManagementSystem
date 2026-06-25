@@ -1,0 +1,15 @@
+dao\BookDAO.class
+exception\LibraryException.class
+model\IssueRecord.class
+service\AuthService.class
+dao\IssueDAO.class
+util\DBConnection.class
+controller\IssueController.class
+util\PasswordUtil.class
+Main.class
+controller\BookController.class
+model\Book.class
+dao\UserDAO.class
+controller\AuthController.class
+model\User.class
+service\LibraryService.class
