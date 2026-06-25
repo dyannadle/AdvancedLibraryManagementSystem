@@ -10,7 +10,7 @@ public class Main {
     public static void main(String[] args) {
         // Initialize Database
         try {
-            DBConnection.getConnection().close();
+            DBConnection.initializeDatabase();
             System.out.println("Database connection established.");
         } catch (Exception e) {
             System.err.println("Failed to initialize database: " + e.getMessage());
