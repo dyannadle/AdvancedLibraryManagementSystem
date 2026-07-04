@@ -31,6 +31,32 @@ public class Main {
             config.bundledPlugins.enableCors(cors -> cors.addRule(it -> it.anyHost()));
         }).start(7000);
 
+        // Security Filter
+        app.before(ctx -> {
+            String path = ctx.path();
+            // Allow public access to login, register, and GET books
+            if (path.startsWith("/api/login") || path.startsWith("/api/register") || 
+               (path.startsWith("/api/books") && ctx.method().name().equals("GET"))) {
+                return;
+            }
+
+            // Secure all other routes
+            String authHeader = ctx.header("Authorization");
+            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+                throw new io.javalin.http.UnauthorizedResponse("Missing or invalid Authorization header");
+            }
+
+            String token = authHeader.substring(7);
+            com.auth0.jwt.interfaces.DecodedJWT decodedJWT = util.JwtUtil.verifyToken(token);
+            if (decodedJWT == null) {
+                throw new io.javalin.http.UnauthorizedResponse("Invalid or expired token");
+            }
+
+            // Store user info in context for controllers
+            ctx.attribute("userId", decodedJWT.getClaim("userId").asInt());
+            ctx.attribute("role", decodedJWT.getClaim("role").asString());
+        });
+
         // Define Routes
         app.post("/api/login", authController::login);
         app.post("/api/register", authController::register);

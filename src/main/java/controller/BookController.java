@@ -25,8 +25,14 @@ public class BookController {
     }
 
     public void addBook(Context ctx) {
-        Book book = ctx.bodyAsClass(Book.class);
-        libraryService.addNewBook(book);
-        ctx.status(201).result("Book added successfully");
+        try {
+            Book book = ctx.bodyAsClass(Book.class);
+            libraryService.addNewBook(book);
+            ctx.status(201).result("Book added successfully");
+        } catch (exception.LibraryException e) {
+            ctx.status(400).result(e.getMessage());
+        } catch (Exception e) {
+            ctx.status(400).result("Bad Request: Invalid book data.");
+        }
     }
 }

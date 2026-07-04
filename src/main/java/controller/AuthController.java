@@ -3,6 +3,7 @@ package controller;
 import io.javalin.http.Context;
 import model.User;
 import service.AuthService;
+import util.JwtUtil;
 
 import java.util.Map;
 
@@ -20,7 +21,11 @@ public class AuthController {
 
         User user = authService.login(username, password);
         if (user != null) {
-            ctx.json(user);
+            String token = JwtUtil.generateToken(user);
+            ctx.json(Map.of(
+                "user", user,
+                "token", token
+            ));
         } else {
             ctx.status(401).result("Invalid username or password");
         }
@@ -35,7 +40,11 @@ public class AuthController {
 
         User user = authService.register(username, password, role);
         if (user != null) {
-            ctx.status(201).json(user);
+            String token = JwtUtil.generateToken(user);
+            ctx.status(201).json(Map.of(
+                "user", user,
+                "token", token
+            ));
         } else {
             ctx.status(400).result("Registration failed. Username may already exist.");
         }

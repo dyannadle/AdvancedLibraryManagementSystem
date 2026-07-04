@@ -21,14 +21,28 @@ public class IssueController {
     }
 
     public void getStudentIssues(Context ctx) {
-        int userId = Integer.parseInt(ctx.pathParam("userId"));
+        String param = ctx.pathParam("userId");
+        if (param == null || param.isEmpty()) {
+            ctx.status(400).result("Missing userId parameter");
+            return;
+        }
+        int userId = Integer.parseInt(param);
         List<IssueRecord> issues = libraryService.getStudentIssues(userId);
         ctx.json(issues);
     }
 
     public void issueBook(Context ctx) {
+        Integer userId = ctx.attribute("userId");
+        if (userId == null) {
+            ctx.status(401).result("Unauthorized: No user context found");
+            return;
+        }
+        
         Map<String, Integer> request = ctx.bodyAsClass(Map.class);
-        int userId = request.get("userId");
+        if (request == null || !request.containsKey("bookId")) {
+            ctx.status(400).result("Bad Request: 'bookId' is required.");
+            return;
+        }
         int bookId = request.get("bookId");
 
         try {
@@ -41,6 +55,10 @@ public class IssueController {
 
     public void returnBook(Context ctx) {
         Map<String, Integer> request = ctx.bodyAsClass(Map.class);
+        if (request == null || !request.containsKey("issueId")) {
+            ctx.status(400).result("Bad Request: 'issueId' is required.");
+            return;
+        }
         int issueId = request.get("issueId");
 
         try {

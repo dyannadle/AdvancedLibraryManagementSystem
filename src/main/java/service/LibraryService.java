@@ -26,12 +26,13 @@ public class LibraryService {
         this.issueDAO = new IssueDAO();
     }
 
-    public void addNewBook(Book book) {
+    public void addNewBook(Book book) throws LibraryException {
         try (Connection conn = DBConnection.getConnection()) {
             bookDAO.addBook(conn, book);
             System.out.println("Book added successfully: " + book.getTitle());
         } catch (SQLException e) {
             System.out.println("Error adding book: " + e.getMessage());
+            throw new LibraryException("Failed to add book. ISBN may already exist.");
         }
     }
 
