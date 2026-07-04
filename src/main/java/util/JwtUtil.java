@@ -9,8 +9,8 @@ import model.User;
 import java.util.Date;
 
 public class JwtUtil {
-    // In production, this should be stored in an environment variable
-    private static final String SECRET_KEY = "my_super_secret_library_key_for_jwt";
+    // Read secret from environment variable for production, use fallback for local dev
+    private static final String SECRET_KEY = System.getenv().getOrDefault("JWT_SECRET", "my_super_secret_library_key_for_jwt");
     private static final Algorithm algorithm = Algorithm.HMAC256(SECRET_KEY);
     private static final JWTVerifier verifier = JWT.require(algorithm).withIssuer("library-system").build();
     

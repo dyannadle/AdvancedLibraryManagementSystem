@@ -27,9 +27,10 @@ public class Main {
         IssueController issueController = new IssueController(libraryService);
 
         // Start Javalin App
+        int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "7000"));
         Javalin app = Javalin.create(config -> {
             config.bundledPlugins.enableCors(cors -> cors.addRule(it -> it.anyHost()));
-        }).start(7000);
+        }).start(port);
 
         // Security Filter
         app.before(ctx -> {
@@ -69,6 +70,6 @@ public class Main {
         app.post("/api/issues/issue", issueController::issueBook);
         app.post("/api/issues/return", issueController::returnBook);
 
-        System.out.println("Advanced Library Management System API started on http://localhost:7000");
+        System.out.println("Advanced Library Management System API started on port: " + port);
     }
 }
